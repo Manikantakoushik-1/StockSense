@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+*.egg-info/
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local application data
+backend/storage/
+.env.*
+!.env.example
+!.env.release.example
+*.dump
+*.backup
+backups/
+release-results/
+playwright-report/
+# Do not commit operator credentials or raw uploaded files. 
+*.log
+.DS_Store
+
+# Private archives and operator data
+*.zip
+*.7z
+*.tar.gz
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.pem
+*.key
+.envrc
+.vscode/

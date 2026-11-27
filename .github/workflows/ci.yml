@@ -1,0 +1,94 @@
+name: StockSense verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: python -m pip install -r backend/requirements.txt
+      - run: python -m pytest -q
+        working-directory: backend
+      - run: python -m compileall -q app
+        working-directory: backend
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --include=optional
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: /api/v1
+  release-integration:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare ephemeral release credentials and storage
+        shell: bash
+        run: |
+          mkdir -p backend/storage/uploads
+          db_secret=$(python -c 'import secrets; print(secrets.token_hex(24))')
+          jwt_secret=$(python -c 'import secrets; print(secrets.token_urlsafe(48))')
+          smoke_secret=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
+          member_secret=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
+          for secret in "$db_secret" "$jwt_secret" "$smoke_secret" "$member_secret"; do echo "::add-mask::$secret"; done
+          printf 'STOCKSENSE_DB_PASSWORD=%s\nJWT_SECRET=%s\nSTOCKSENSE_UID=%s\nSTOCKSENSE_GID=%s\n' "$db_secret" "$jwt_secret" "$(id -u)" "$(id -g)" > .env.release
+          chmod 600 .env.release
+          printf 'STOCKSENSE_SMOKE_USERNAME=ci-admin\nSTOCKSENSE_SMOKE_PASSWORD=%s\nSTOCKSENSE_SMOKE_MEMBER=ci-member\nSTOCKSENSE_SMOKE_MEMBER_PASSWORD=%s\n' "$smoke_secret" "$member_secret" >> "$GITHUB_ENV"
+      - name: Build and launch real PostgreSQL, Redis, API, worker and Nginx
+        run: |
+          docker compose --env-file .env.release -f compose.release.yml config --quiet
+          docker compose --env-file .env.release -f compose.release.yml up --build -d
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/api/v1/health/ready; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Provision disposable test users
+        run: |
+          docker compose --env-file .env.release -f compose.release.yml exec -T \
+            -e STOCKSENSE_SMOKE_PASSWORD -e STOCKSENSE_SMOKE_MEMBER_PASSWORD api python -c "import os; from app.core.database import SessionLocal; from app.api.v1.endpoints.auth import create_user; db=SessionLocal(); create_user(db,'ci-admin',os.environ['STOCKSENSE_SMOKE_PASSWORD'],'admin'); create_user(db,'ci-member',os.environ['STOCKSENSE_SMOKE_MEMBER_PASSWORD'],'member'); db.close()"
+      - name: HTTP smoke and latency sample
+        run: python scripts/smoke_release.py --bench-requests 20
+      - name: Verify Redis and migrations
+        run: |
+          docker compose --env-file .env.release -f compose.release.yml exec -T redis redis-cli ping | grep -q PONG
+          docker compose --env-file .env.release -f compose.release.yml exec -T redis redis-cli --scan --pattern 'stocksense:forecast:*' | grep -q '^stocksense:forecast:'
+          docker compose --env-file .env.release -f compose.release.yml exec -T api python -m alembic current | grep -q '0003_platform_security (head)'
+      - name: Install browser test tools
+        run: |
+          python -m pip install 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+      - name: Browser acceptance
+        run: python scripts/browser_release.py
+      - name: Container diagnostics on failure
+        if: failure()
+        run: |
+          docker compose --env-file .env.release -f compose.release.yml ps -a
+          docker compose --env-file .env.release -f compose.release.yml logs --tail=100 api worker web migrate
+      - name: Remove only disposable CI containers and volume
+        if: always()
+        run: docker compose --env-file .env.release -f compose.release.yml down -v --remove-orphans

@@ -1,0 +1,113 @@
+# Run from the SAME project directory as docker-compose.yml to retain the DB volume.
+# Release is deliberately loopback-only. Do not expose it directly to the internet.
+x-app: &app
+  image: stocksense-backend:1.0.0
+  build: ./backend
+  init: true
+  user: "${STOCKSENSE_UID:-10001}:${STOCKSENSE_GID:-10001}"
+  environment:
+    APP_ENV: production
+    STOCKSENSE_DB_PASSWORD: "${STOCKSENSE_DB_PASSWORD:?Set STOCKSENSE_DB_PASSWORD in .env.release}"
+    JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env.release}"
+    JWT_TTL_MINUTES: "480"
+    UPLOAD_DIR: /app/storage/uploads
+    MAX_UPLOAD_SIZE_MB: "20"
+    CORS_ORIGINS: '[]'
+    REDIS_URL: redis://redis:6379/0
+    FORECAST_CACHE_TTL_SECONDS: "3600"
+    FORECAST_JOB_LIMIT: "8"
+    FORECAST_MODEL_JOBS: "2"
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+    MKL_NUM_THREADS: "1"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: &logs
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+  networks: [private]
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: stocksense-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stocksense
+      POSTGRES_USER: stocksense
+      POSTGRES_PASSWORD: "${STOCKSENSE_DB_PASSWORD:?Set STOCKSENSE_DB_PASSWORD in .env.release}"
+    volumes:
+      - stocksense_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U stocksense -d stocksense"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [private]
+    logging: *logs
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [private]
+    logging: *logs
+  migrate:
+    <<: *app
+    command: [python, -m, alembic, upgrade, head]
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    <<: *app
+    restart: unless-stopped
+    command: [python, -m, uvicorn, app.main:app, --host, 0.0.0.0, --port, "8000", --no-access-log, --proxy-headers, --forwarded-allow-ips, "*", --limit-concurrency, "48"]
+    volumes:
+      - ./backend/storage:/app/storage
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=4).read()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+  worker:
+    <<: *app
+    restart: unless-stopped
+    command: [python, -m, app.worker]
+    stop_grace_period: 45s
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+  web:
+    build: ./frontend
+    image: stocksense-web:1.0.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${STOCKSENSE_HTTP_PORT:-8080}:8080"
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -qO-, "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [private, edge]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+networks:
+  private:
+    internal: true
+  edge: {}
+volumes:
+  stocksense_postgres_data:
