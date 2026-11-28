@@ -137,6 +137,54 @@ scripts/                  HTTP smoke, latency sample, browser acceptance
 docs/                     Architecture, technical report and demonstration guide
 ```
 
+
+## Application Screenshots
+
+All screenshots use synthetic retail data from the
+locally deployed StockSense 1.0 application.
+
+### Business Insights & Recommendation Engine
+
+![Business insights dashboard showing ranked and explained retail recommendations, with a wider view of the StockSense application interface](docs/screenshots/business-insights.png)
+
+### Sales Analytics
+
+![Sales analytics dashboard presenting revenue, units, profit, average order value, product rankings, and period comparisons](docs/screenshots/sales-analytics.png)
+
+### Demand Forecasting
+
+![Demand forecasting workspace displaying 7, 14, and 30-day product forecasts, historical observations, and model results](docs/screenshots/demand-forecasting.png)
+
+### Inventory Intelligence
+
+![Inventory intelligence dashboard showing current stock, replenishment policies, safety stock, reorder points, and stock activity](docs/screenshots/inventory.png)
+
+### Marketing & Product Growth
+
+![Marketing and product growth dashboard comparing performance and discount scenarios while reviewing product association insights](docs/screenshots/marketing.png)
+
+<details>
+<summary>Additional application screenshots</summary>
+
+### Data Management
+
+![Data management workspace for mapping CSV columns, validating rows, reviewing previews, and identifying duplicate datasets](docs/screenshots/data-management.png)
+
+### Authentication
+
+![StockSense login screen displaying the account sign-in form within the application](docs/screenshots/login.png)
+
+### Account & Security
+
+![Account and security settings showing session management and account controls within StockSense](docs/screenshots/account-security.png)
+
+### Automated CI Verification
+
+![Automated CI verification dashboard displaying build, test, and container-stack status for the StockSense workflow](docs/screenshots/ci-verification.png)
+
+</details>
+
+
 ## Limitations
 
 Forecasts are product-level estimates from observed historical sales, not guaranteed demand. Zero-filled days may be missing data rather than genuine zero sales. Discounts are fixed-volume scenarios, not price-elasticity predictions. Replenishment assumes a normal-demand approximation; product associations are descriptive, not causal. The recommendation engine uses explicit thresholds, not a trained decision policy. Business insights still run selected forecasts synchronously. Production Internet deployment requires HTTPS, monitoring, backup/restore testing, resource and security hardening, and real workload benchmarking. No supplier or POS integration, cloud account, or external website is configured.
@@ -148,3 +196,5 @@ Forecasts are product-level estimates from observed historical sales, not guaran
 ## Release notes
 
 This source includes both post-Module-8 fixes: safe database URL construction for special-character passwords and platform-independent legacy CSV path handling. Earlier module guides record historical development checkpoints; the current README and verification report take precedence for final results.
+
+[![StockSense verification](https://github.com/Manikantakoushik-1/StockSense/actions/workflows/ci.yml/badge.svg)](https://github.com/Manikantakoushik-1/StockSense/actions/workflows/ci.yml)
