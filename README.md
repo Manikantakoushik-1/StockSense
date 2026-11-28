@@ -1,6 +1,25 @@
 # StockSense | Retail Intelligence
 
+[![StockSense verification](https://github.com/Manikantakoushik-1/StockSense/actions/workflows/ci.yml/badge.svg)](https://github.com/Manikantakoushik-1/StockSense/actions/workflows/ci.yml) [![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-blue)](https://github.com/Manikantakoushik-1/StockSense/releases/tag/v1.0.0)
+
 **StockSense 1.0 (local Docker release)** is an authenticated full-stack retail decision-support application. It converts transaction CSVs into sales metrics, product-level demand forecasts, inventory recommendations, growth analysis and explainable business actions. Built as a B.Tech software engineering and applied machine learning project; the included datasets are synthetic, and recommendations require human review.
+
+## At a glance
+
+| 8 implemented modules | 65 backend tests passed (Linux) | 16,730 synthetic transaction lines | 50.7 ms local p95 |
+| --- | --- | --- | --- |
+
+The p95 figure is from 20 sequential analytics API requests on the local Docker release, not a concurrent-load benchmark. The latest verified GitHub-hosted run also passed backend, frontend and container integration jobs.
+
+**Stack:** Python · FastAPI · PostgreSQL · Redis · Scikit-learn · React · TypeScript · Docker · Nginx
+
+[Quick start](#run-the-containerized-release) · [Architecture](#architecture) · [Testing and performance](#test-and-verify) · [Screenshots](#application-screenshots) · [v1.0.0 release](https://github.com/Manikantakoushik-1/StockSense/releases/tag/v1.0.0)
+
+### Featured: Business Insights & Recommendation Engine
+
+![Business insights dashboard showing ranked and explained retail recommendations, with a wider view of the StockSense application interface](docs/screenshots/business-insights.png)
+
+*StockSense identifies and prioritizes business actions using sales, inventory, forecast and marketing evidence. Screenshot uses synthetic retail data from the locally deployed application.*
 
 ## What it does
 
@@ -109,7 +128,7 @@ The backend suite contains 65 tests, including credential URL parsing and cross-
 
 Measured on the local Windows Docker release through Nginx with 20 sequential analytics overview requests. The smoke test verified CSV ingestion, sales analytics, inventory updates, marketing, business insights, background Random Forest forecasting, temporary dataset cleanup, and session revocation. This is a small latency sample, not a concurrent load test or SLA.
 
-The included GitHub Actions workflow is designed to build and test the real container stack, exercise Redis and account isolation, and run Chromium acceptance tests. Its first GitHub-hosted run has not yet been verified. See [release verification](docs/RELEASE_VERIFICATION.md) for the observed results and remaining checks.
+GitHub Actions verification has passed for the initial release, documentation updates, the `v1.0.0` release tag, and the security-policy update. The [verified CI run](https://github.com/Manikantakoushik-1/StockSense/actions/runs/46110626584) completed all three jobs (`backend`, `frontend`, and `release-integration`) successfully, including pytest, the frontend production build, the real PostgreSQL/Redis Docker stack, HTTP smoke testing, Redis and migration checks, and Chromium browser acceptance. The live [workflow history](https://github.com/Manikantakoushik-1/StockSense/actions/workflows/ci.yml) and badge show the current status; the linked run is a fixed record of the tested commit. See [release verification](docs/RELEASE_VERIFICATION.md) for historical measurements and remaining checks.
 
 ## Demo datasets
 
@@ -137,15 +156,9 @@ scripts/                  HTTP smoke, latency sample, browser acceptance
 docs/                     Architecture, technical report and demonstration guide
 ```
 
-
 ## Application Screenshots
 
-All screenshots use synthetic retail data from the
-locally deployed StockSense 1.0 application.
-
-### Business Insights & Recommendation Engine
-
-![Business insights dashboard showing ranked and explained retail recommendations, with a wider view of the StockSense application interface](docs/screenshots/business-insights.png)
+All screenshots use synthetic retail data from the locally deployed StockSense 1.0 application. The featured Business Insights screenshot is shown above.
 
 ### Sales Analytics
 
@@ -184,7 +197,6 @@ locally deployed StockSense 1.0 application.
 
 </details>
 
-
 ## Limitations
 
 Forecasts are product-level estimates from observed historical sales, not guaranteed demand. Zero-filled days may be missing data rather than genuine zero sales. Discounts are fixed-volume scenarios, not price-elasticity predictions. Replenishment assumes a normal-demand approximation; product associations are descriptive, not causal. The recommendation engine uses explicit thresholds, not a trained decision policy. Business insights still run selected forecasts synchronously. Production Internet deployment requires HTTPS, monitoring, backup/restore testing, resource and security hardening, and real workload benchmarking. No supplier or POS integration, cloud account, or external website is configured.
@@ -196,5 +208,3 @@ Forecasts are product-level estimates from observed historical sales, not guaran
 ## Release notes
 
 This source includes both post-Module-8 fixes: safe database URL construction for special-character passwords and platform-independent legacy CSV path handling. Earlier module guides record historical development checkpoints; the current README and verification report take precedence for final results.
-
-[![StockSense verification](https://github.com/Manikantakoushik-1/StockSense/actions/workflows/ci.yml/badge.svg)](https://github.com/Manikantakoushik-1/StockSense/actions/workflows/ci.yml)
