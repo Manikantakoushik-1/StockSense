@@ -4,6 +4,12 @@
 
 **StockSense 1.0 (local Docker release)** is an authenticated full-stack retail decision-support application. It converts transaction CSVs into sales metrics, product-level demand forecasts, inventory recommendations, growth analysis and explainable business actions. Built as a B.Tech software engineering and applied machine learning project; the included datasets are synthetic, and recommendations require human review.
 
+## Live public demo
+
+[**Launch StockSense**](https://manikantakoushik-1.github.io/Portfolio/stocksense/) — an interactive, read-only GitHub Pages snapshot with sales analytics, Random Forest demand forecasts and replenishment scenarios. It uses 16,730 generated sales lines, 8,702 distinct orders and 12 products priced in INR. No login, API credentials, uploads or database writes. The authenticated full-stack release remains available through Docker below.
+
+[Public demo implementation and provenance](demo/README.md)
+
 ## At a glance
 
 | 8 implemented modules | 65 backend tests passed (Linux) | 16,730 synthetic transaction lines | 50.7 ms local p95 |

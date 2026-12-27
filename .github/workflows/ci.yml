@@ -37,6 +37,16 @@ jobs:
         working-directory: frontend
         env:
           VITE_API_BASE_URL: /api/v1
+  public-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test demo/test.mjs
+      - run: node --check demo/app.js
   release-integration:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
